@@ -218,3 +218,5 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# GeoPulse generated pipeline report
+data/processed/gps_pipeline_report.json
