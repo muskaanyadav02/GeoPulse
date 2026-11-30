@@ -1,4 +1,6 @@
 
+import time
+
 from src.utils.preprocess_gps_data import preprocess_gps_data
 from src.geospatial.movement_metrics import calculate_movement_metrics
 from src.utils.export_parquet import export_csv_to_parquet
@@ -18,6 +20,8 @@ logger = setup_logger("GeoPulse.GPS")
 
 
 def run_gps_pipeline():
+
+    start_time = time.time()
 
     logger.info("========== GEOPULSE GPS PIPELINE STARTED ==========")
 
@@ -91,6 +95,8 @@ def run_gps_pipeline():
         logger.info("GPS pipeline report generated successfully")
 
         # Final Pipeline Summary
+        execution_time = time.time() - start_time
+
         logger.info("========== PIPELINE COMPLETED ==========")
         logger.info("Total records: %s", len(result))
         logger.info(
@@ -107,10 +113,21 @@ def run_gps_pipeline():
         )
         logger.info("Parquet validation: PASSED")
         logger.info("Pipeline report: GENERATED")
+        logger.info(
+            "Total execution time: %.2f seconds",
+            execution_time
+        )
 
         return result
 
     except Exception:
+        execution_time = time.time() - start_time
+
+        logger.error(
+            "Pipeline failed after %.2f seconds",
+            execution_time
+        )
+
         logger.exception("GPS pipeline execution FAILED")
         raise
 

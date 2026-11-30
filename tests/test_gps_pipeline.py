@@ -101,3 +101,41 @@ def test_pipeline_stops_when_validation_fails(monkeypatch):
         match="GPS pipeline failed data quality validation"
     ):
         gps_pipeline.run_gps_pipeline()
+
+
+def test_pipeline_logs_execution_time_on_success(monkeypatch, caplog):
+    monkeypatch.setattr(
+        gps_pipeline, "preprocess_gps_data", lambda: None
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "calculate_movement_metrics", sample_data
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "export_csv_to_parquet", lambda *args: None
+    )
+    monkeypatch.setattr(
+        gps_pipeline,
+        "validate_parquet_data",
+        lambda *args: {"validation_passed": True}
+    )
+
+    with caplog.at_level("INFO", logger="GeoPulse.GPS"):
+        gps_pipeline.run_gps_pipeline()
+
+    assert "Total execution time:" in caplog.text
+
+
+def test_pipeline_logs_execution_time_on_failure(monkeypatch, caplog):
+    def mock_preprocessing():
+        raise RuntimeError("Test pipeline failure")
+
+    monkeypatch.setattr(
+        gps_pipeline, "preprocess_gps_data", mock_preprocessing
+    )
+
+    with pytest.raises(RuntimeError, match="Test pipeline failure"):
+        with caplog.at_level("ERROR", logger="GeoPulse.GPS"):
+            gps_pipeline.run_gps_pipeline()
+
+    assert "Pipeline failed after" in caplog.text
+    assert "GPS pipeline execution FAILED" in caplog.text
