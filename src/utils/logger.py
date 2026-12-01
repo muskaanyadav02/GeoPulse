@@ -2,13 +2,17 @@
 import logging
 
 from config.paths import LOGS_DIR, PIPELINE_LOG
+from config.settings import LOG_LEVEL
 
 
 def setup_logger(name="GeoPulse"):
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
 
     logger = logging.getLogger(name)
-    logger.setLevel(logging.INFO)
+
+    # Read logging level from configuration
+    log_level = getattr(logging, LOG_LEVEL.upper(), logging.INFO)
+    logger.setLevel(log_level)
 
     # Avoid adding duplicate handlers
     if not logger.handlers:
@@ -18,6 +22,9 @@ def setup_logger(name="GeoPulse"):
         )
 
         console_handler = logging.StreamHandler()
+
+        file_handler.setLevel(log_level)
+        console_handler.setLevel(log_level)
 
         formatter = logging.Formatter(
             "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
