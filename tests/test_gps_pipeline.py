@@ -139,3 +139,66 @@ def test_pipeline_logs_execution_time_on_failure(monkeypatch, caplog):
 
     assert "Pipeline failed after" in caplog.text
     assert "GPS pipeline execution FAILED" in caplog.text
+
+
+def test_pipeline_skips_validation_when_disabled(monkeypatch):
+    monkeypatch.setattr(
+        gps_pipeline, "ENABLE_PARQUET_VALIDATION", False
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "ENABLE_PIPELINE_REPORT", False
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "preprocess_gps_data", lambda: None
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "calculate_movement_metrics", sample_data
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "export_csv_to_parquet", lambda *args: None
+    )
+
+    def unexpected_validation(*args):
+        raise AssertionError("Validation should have been skipped")
+
+    monkeypatch.setattr(
+        gps_pipeline, "validate_parquet_data", unexpected_validation
+    )
+
+    result = gps_pipeline.run_gps_pipeline()
+
+    assert len(result) == 2
+
+
+def test_pipeline_skips_report_when_disabled(monkeypatch):
+    monkeypatch.setattr(
+        gps_pipeline, "ENABLE_PARQUET_VALIDATION", True
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "ENABLE_PIPELINE_REPORT", False
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "preprocess_gps_data", lambda: None
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "calculate_movement_metrics", sample_data
+    )
+    monkeypatch.setattr(
+        gps_pipeline, "export_csv_to_parquet", lambda *args: None
+    )
+    monkeypatch.setattr(
+        gps_pipeline,
+        "validate_parquet_data",
+        lambda *args: {"validation_passed": True}
+    )
+
+    def unexpected_report(*args):
+        raise AssertionError("Pipeline report should have been skipped")
+
+    monkeypatch.setattr(
+        gps_pipeline, "generate_pipeline_report", unexpected_report
+    )
+
+    result = gps_pipeline.run_gps_pipeline()
+
+    assert len(result) == 2

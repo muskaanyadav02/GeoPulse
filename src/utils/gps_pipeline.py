@@ -15,6 +15,12 @@ from config.paths import (
     MOVEMENT_METRICS_PARQUET
 )
 
+from config.settings import (
+    PIPELINE_NAME,
+    ENABLE_PARQUET_VALIDATION,
+    ENABLE_PIPELINE_REPORT
+)
+
 
 logger = setup_logger("GeoPulse.GPS")
 
@@ -23,7 +29,9 @@ def run_gps_pipeline():
 
     start_time = time.time()
 
-    logger.info("========== GEOPULSE GPS PIPELINE STARTED ==========")
+    logger.info("========== %s STARTED ==========", PIPELINE_NAME)
+
+    validation_results = []
 
     try:
         # Step 1: GPS Data Preprocessing
@@ -56,43 +64,51 @@ def run_gps_pipeline():
         logger.info("Parquet export completed")
 
         # Step 4: Parquet Data Quality Validation
-        logger.info("Step 4: Parquet Data Quality Validation started")
+        if ENABLE_PARQUET_VALIDATION:
 
-        validation_results = []
+            logger.info("Step 4: Parquet Data Quality Validation started")
 
-        validation_results.append(
-            validate_parquet_data(
-                str(CLEANED_GPS_CSV),
-                str(CLEANED_GPS_PARQUET)
-            )
-        )
-
-        validation_results.append(
-            validate_parquet_data(
-                str(MOVEMENT_METRICS_CSV),
-                str(MOVEMENT_METRICS_PARQUET)
-            )
-        )
-
-        if not all(
-            item["validation_passed"]
-            for item in validation_results
-        ):
-            raise ValueError(
-                "GPS pipeline failed data quality validation!"
+            validation_results.append(
+                validate_parquet_data(
+                    str(CLEANED_GPS_CSV),
+                    str(CLEANED_GPS_PARQUET)
+                )
             )
 
-        logger.info("Parquet data quality validation PASSED")
+            validation_results.append(
+                validate_parquet_data(
+                    str(MOVEMENT_METRICS_CSV),
+                    str(MOVEMENT_METRICS_PARQUET)
+                )
+            )
+
+            if not all(
+                item["validation_passed"]
+                for item in validation_results
+            ):
+                raise ValueError(
+                    "GPS pipeline failed data quality validation!"
+                )
+
+            logger.info("Parquet data quality validation PASSED")
+
+        else:
+            logger.info("Parquet validation skipped (disabled in settings)")
 
         # Step 5: Generate GPS Pipeline Report
-        logger.info("Step 5: Generating GPS Pipeline Report")
+        if ENABLE_PIPELINE_REPORT:
 
-        generate_pipeline_report(
-            result,
-            validation_results
-        )
+            logger.info("Step 5: Generating GPS Pipeline Report")
 
-        logger.info("GPS pipeline report generated successfully")
+            generate_pipeline_report(
+                result,
+                validation_results
+            )
+
+            logger.info("GPS pipeline report generated successfully")
+
+        else:
+            logger.info("Pipeline report skipped (disabled in settings)")
 
         # Final Pipeline Summary
         execution_time = time.time() - start_time
@@ -111,8 +127,14 @@ def run_gps_pipeline():
             "Average speed (km/h): %.3f",
             result["speed_kmh"].mean()
         )
-        logger.info("Parquet validation: PASSED")
-        logger.info("Pipeline report: GENERATED")
+        logger.info(
+            "Parquet validation: %s",
+            "PASSED" if ENABLE_PARQUET_VALIDATION else "SKIPPED"
+        )
+        logger.info(
+            "Pipeline report: %s",
+            "GENERATED" if ENABLE_PIPELINE_REPORT else "SKIPPED"
+        )
         logger.info(
             "Total execution time: %.2f seconds",
             execution_time
