@@ -90,6 +90,45 @@ class TestStoreTransitions(unittest.TestCase):
         self.assertEqual(result.iloc[0]["from_store"], "S1")
         self.assertEqual(result.iloc[0]["to_store"], "S3")
 
+    def test_transitions_are_isolated_between_customers(self):
+        df = pd.DataFrame({
+            "customer_id": ["C1", "C2", "C1", "C2"],
+            "timestamp": [
+                "2026-11-01 09:00",
+                "2026-11-01 09:00",
+                "2026-11-01 10:00",
+                "2026-11-01 10:00"
+            ],
+            "store_id": ["S1", "S3", "S2", "S4"],
+            "location_type": ["Store"] * 4
+        })
+
+        result = analyze_store_transitions(df)
+
+        self.assertEqual(result["transition_count"].sum(), 2)
+        self.assertEqual(
+            set(zip(result["from_store"], result["to_store"])),
+            {("S1", "S2"), ("S3", "S4")}
+        )
+
+    def test_movement_records_are_ignored(self):
+        df = pd.DataFrame({
+            "customer_id": ["C1", "C1", "C1"],
+            "timestamp": [
+                "2026-11-01 09:00",
+                "2026-11-01 09:30",
+                "2026-11-01 10:00"
+            ],
+            "store_id": ["S1", None, "S2"],
+            "location_type": ["Store", "Movement", "Store"]
+        })
+
+        result = analyze_store_transitions(df)
+
+        self.assertEqual(result["transition_count"].sum(), 1)
+        self.assertEqual(result.iloc[0]["from_store"], "S1")
+        self.assertEqual(result.iloc[0]["to_store"], "S2")
+
 
 if __name__ == "__main__":
     unittest.main()
