@@ -46,8 +46,10 @@ def validate_gps_data(df):
     )
 
     invalid_timestamps = pd.to_datetime(
-        df["timestamp"], errors="coerce"
-    ).isna().sum()
+    df["timestamp"],
+    format="mixed",
+    errors="coerce"
+).isna().sum()
 
     duplicates = df.duplicated(
         subset=["customer_id", "timestamp", "latitude", "longitude"]

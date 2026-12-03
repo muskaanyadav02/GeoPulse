@@ -76,6 +76,18 @@ class TestCustomerMovement(unittest.TestCase):
         result = validate_gps_data(df)
         self.assertEqual(result["invalid_timestamps"], 1)
 
+    def test_mixed_timestamp_formats_are_validated(self):
+        df = self.df.copy()
+        df["timestamp"] = [
+            "2026-11-01 09:00:00",
+            "2026/11/01 09:15:00",
+            "01-11-2026 09:30:00"
+        ]
+
+        result = validate_gps_data(df)
+
+        self.assertEqual(result["invalid_timestamps"], 0)
+
     def test_invalid_location_types_are_detected(self):
         df = self.df.copy()
         df.loc[0, "location_type"] = "Unknown"
