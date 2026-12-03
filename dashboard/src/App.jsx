@@ -1,9 +1,9 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import {
   LayoutDashboard,
-  Map,
+  Map as MapIcon,
   Store,
   Users,
   Activity,
@@ -13,7 +13,9 @@ import {
   LoaderCircle,
   AlertCircle,
   Gauge,
-  Footprints
+  Footprints,
+  SlidersHorizontal,
+  RotateCcw
 } from 'lucide-react'
 
 import {
@@ -53,13 +55,13 @@ function GpsMap({ points, stores, large = false }) {
       style={{ height: large ? '600px' : '350px' }}
     >
       <TileLayer
-        attribution='&copy; OpenStreetMap contributors'
+        attribution="&copy; OpenStreetMap contributors"
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
       {points.map((point, index) => (
         <CircleMarker
-          key={`movement-${index}`}
+          key={`movement-${point.customer_id}-${point.timestamp}-${index}`}
           center={[
             Number(point.latitude),
             Number(point.longitude)
@@ -83,7 +85,7 @@ function GpsMap({ points, stores, large = false }) {
 
       {stores.map((store, index) => (
         <CircleMarker
-          key={`store-${index}`}
+          key={`store-${store.store_id}-${index}`}
           center={[
             Number(store.latitude),
             Number(store.longitude)
@@ -112,12 +114,70 @@ function App() {
   const [error, setError] = useState(null)
   const [activePage, setActivePage] = useState('Overview')
 
+  // Global filter states
+  const [selectedStore, setSelectedStore] = useState('All')
+  const [selectedCustomer, setSelectedCustomer] = useState('All')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+
   useEffect(() => {
     loadGeoPulseData()
       .then(setData)
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
+
+  // Filter data based on selected filters
+  const filteredData = useMemo(() => {
+    if (!data) {
+      return {
+        cleanedData: [],
+        movementData: []
+      }
+    }
+
+    const filterRecords = (records) => {
+      return records.filter((item) => {
+        const matchesStore =
+          selectedStore === 'All' ||
+          item.store_id === selectedStore ||
+          (
+            item.location_type === 'Movement' &&
+            selectedStore !== 'All' &&
+            data.cleanedData.some(
+              (visit) =>
+                visit.customer_id === item.customer_id &&
+                visit.store_id === selectedStore &&
+                visit.timestamp <= item.timestamp
+            )
+          )
+
+        const matchesCustomer =
+          selectedCustomer === 'All' ||
+          item.customer_id === selectedCustomer
+
+        const recordDate = item.timestamp?.slice(0, 10) || ''
+
+        const matchesStartDate =
+          !startDate || recordDate >= startDate
+
+        const matchesEndDate =
+          !endDate || recordDate <= endDate
+
+        return (
+          matchesStore &&
+          matchesCustomer &&
+          matchesStartDate &&
+          matchesEndDate
+        )
+      })
+    }
+
+    return {
+      cleanedData: filterRecords(data.cleanedData),
+      movementData: filterRecords(data.movementData)
+    }
+  }, [data, selectedStore, selectedCustomer, startDate, endDate])
 
   if (loading) {
     return (
@@ -139,9 +199,8 @@ function App() {
     )
   }
 
-  const { cleanedData, movementData } = data
+  const { cleanedData, movementData } = filteredData
 
-  // Calculate dashboard metrics
   const customers = new Set(
     cleanedData.map((item) => item.customer_id)
   ).size
@@ -159,11 +218,16 @@ function App() {
     0
   )
 
-  const averageSpeed =
-    movementData.reduce(
-      (sum, item) => sum + Number(item.speed_kmh || 0),
-      0
-    ) / movementData.length
+  const validSpeeds = movementData.filter(
+    (item) => item.speed_kmh !== '' && item.speed_kmh != null
+  )
+
+  const averageSpeed = validSpeeds.length
+    ? validSpeeds.reduce(
+        (sum, item) => sum + Number(item.speed_kmh || 0),
+        0
+      ) / validSpeeds.length
+    : 0
 
   // Store-wise analytics
   const storeAnalytics = Object.values(
@@ -188,21 +252,59 @@ function App() {
     { name: 'Movement Points', value: movementPoints.length }
   ]
 
-  // Sample movement points for map performance
   const mapPoints = movementPoints.filter(
     (item, index) => index % 5 === 0
   )
 
-  const storeLocations = storeVisits.filter(
-    (item) => item.latitude && item.longitude
-  )
+  // Display only one marker per unique store location
+  const uniqueStores = new globalThis.Map()
+
+  storeVisits.forEach((item) => {
+    if (
+      item.store_id &&
+      item.latitude &&
+      item.longitude &&
+      !uniqueStores.has(item.store_id)
+    ) {
+      uniqueStores.set(item.store_id, item)
+    }
+  })
+
+  const storeLocations = Array.from(uniqueStores.values())
+
+  const storeOptions = [
+    ...new Set(
+      data.cleanedData
+        .map((item) => item.store_id)
+        .filter(Boolean)
+    )
+  ].sort()
+
+  const customerOptions = [
+    ...new Set(
+      data.cleanedData.map((item) => item.customer_id)
+    )
+  ].sort()
 
   const navigation = [
     { name: 'Overview', icon: LayoutDashboard },
     { name: 'Store Analytics', icon: Store },
     { name: 'Customer Mobility', icon: Users },
-    { name: 'Map View', icon: Map }
+    { name: 'Map View', icon: MapIcon }
   ]
+
+  const resetFilters = () => {
+    setSelectedStore('All')
+    setSelectedCustomer('All')
+    setStartDate('')
+    setEndDate('')
+  }
+
+  const hasActiveFilters =
+    selectedStore !== 'All' ||
+    selectedCustomer !== 'All' ||
+    startDate !== '' ||
+    endDate !== ''
 
   return (
     <div className="dashboard">
@@ -210,7 +312,6 @@ function App() {
       {/* SIDEBAR */}
 
       <aside className="sidebar">
-
         <div className="brand">
           <div className="brand-icon">
             <Navigation size={23} />
@@ -251,7 +352,6 @@ function App() {
             <span>GPS data available</span>
           </div>
         </div>
-
       </aside>
 
       {/* MAIN CONTENT */}
@@ -259,7 +359,6 @@ function App() {
       <main className="main-content">
 
         <header className="topbar">
-
           <div>
             <p className="breadcrumb">
               GeoPulse / Workspace
@@ -270,16 +369,14 @@ function App() {
 
           <div className="topbar-right">
             <span className="live-indicator">
-              ● LIVE DATA
+              ● DATA READY
             </span>
 
             <div className="avatar">G</div>
           </div>
-
         </header>
 
         <section className="welcome-section">
-
           <div>
             <h2>
               {activePage === 'Overview' &&
@@ -305,15 +402,120 @@ function App() {
             <MapPin size={16} />
             Lucknow, India
           </div>
+        </section>
 
+        {/* GLOBAL FILTER PANEL */}
+
+        <section className="filter-panel">
+          <div className="filter-header">
+            <div className="filter-title">
+              <SlidersHorizontal size={18} />
+              <span>Dashboard Filters</span>
+            </div>
+
+            <button
+              className="reset-filters"
+              onClick={resetFilters}
+              disabled={!hasActiveFilters}
+            >
+              <RotateCcw size={13} />
+              Reset Filters
+            </button>
+          </div>
+
+          <div className="filter-grid">
+
+            <div className="filter-field">
+              <label htmlFor="store-filter">
+                Select Store
+              </label>
+
+              <select
+                id="store-filter"
+                value={selectedStore}
+                onChange={(event) =>
+                  setSelectedStore(event.target.value)
+                }
+              >
+                <option value="All">All Stores</option>
+
+                {storeOptions.map((store) => (
+                  <option key={store} value={store}>
+                    {store}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="filter-field">
+              <label htmlFor="customer-filter">
+                Select Customer
+              </label>
+
+              <select
+                id="customer-filter"
+                value={selectedCustomer}
+                onChange={(event) =>
+                  setSelectedCustomer(event.target.value)
+                }
+              >
+                <option value="All">All Customers</option>
+
+                {customerOptions.map((customer) => (
+                  <option key={customer} value={customer}>
+                    {customer}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="filter-field">
+              <label htmlFor="start-date">
+                Start Date
+              </label>
+
+              <input
+                id="start-date"
+                type="date"
+                min="2026-11-01"
+                max="2026-11-30"
+                value={startDate}
+                onChange={(event) =>
+                  setStartDate(event.target.value)
+                }
+              />
+            </div>
+
+            <div className="filter-field">
+              <label htmlFor="end-date">
+                End Date
+              </label>
+
+              <input
+                id="end-date"
+                type="date"
+                min={startDate || '2026-11-01'}
+                max="2026-11-30"
+                value={endDate}
+                onChange={(event) =>
+                  setEndDate(event.target.value)
+                }
+              />
+            </div>
+
+          </div>
+
+          <p className="filter-summary">
+            Showing {cleanedData.length.toLocaleString()} of{' '}
+            {data.cleanedData.length.toLocaleString()} GPS records
+            {hasActiveFilters ? ' • Filters applied' : ' • All records'}
+          </p>
         </section>
 
         {/* OVERVIEW PAGE */}
 
         {activePage === 'Overview' && (
-
           <>
-
             <section className="stats-grid">
 
               <div className="stat-card">
@@ -359,7 +561,6 @@ function App() {
 
                 <p>Combined GPS distance</p>
               </div>
-
             </section>
 
             <section className="charts-grid">
@@ -445,7 +646,6 @@ function App() {
                   ))}
                 </div>
               </div>
-
             </section>
 
             <section className="panel">
@@ -463,16 +663,13 @@ function App() {
                 stores={storeLocations}
               />
             </section>
-
           </>
         )}
 
         {/* STORE ANALYTICS PAGE */}
 
         {activePage === 'Store Analytics' && (
-
           <>
-
             <section className="stats-grid">
 
               <div className="stat-card">
@@ -482,7 +679,7 @@ function App() {
                 </div>
 
                 <h2>{storeAnalytics.length}</h2>
-                <p>Stores in the dataset</p>
+                <p>Stores in filtered data</p>
               </div>
 
               <div className="stat-card">
@@ -518,7 +715,6 @@ function App() {
                 <h2>{customers}</h2>
                 <p>Unique customers</p>
               </div>
-
             </section>
 
             <section className="panel">
@@ -574,9 +770,7 @@ function App() {
                     {storeAnalytics.map((item) => (
                       <tr key={item.store}>
                         <td>{item.store}</td>
-
                         <td>{item.visits}</td>
-
                         <td>
                           {(
                             (item.visits /
@@ -589,16 +783,13 @@ function App() {
                 </table>
               </div>
             </section>
-
           </>
         )}
 
         {/* CUSTOMER MOBILITY PAGE */}
 
         {activePage === 'Customer Mobility' && (
-
           <>
-
             <section className="stats-grid">
 
               <div className="stat-card">
@@ -640,7 +831,6 @@ function App() {
                 <h2>{averageSpeed.toFixed(3)}</h2>
                 <p>Speed in km/h</p>
               </div>
-
             </section>
 
             <section className="charts-grid">
@@ -705,7 +895,6 @@ function App() {
                   <h2>{movementPoints.length}</h2>
                 </div>
               </div>
-
             </section>
 
             <section className="panel">
@@ -736,20 +925,25 @@ function App() {
                         <td>{Number(item.speed_kmh).toFixed(3)}</td>
                       </tr>
                     ))}
+
+                    {movementData.length === 0 && (
+                      <tr>
+                        <td colSpan="4">
+                          No movement records match these filters.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
             </section>
-
           </>
         )}
 
         {/* MAP VIEW PAGE */}
 
         {activePage === 'Map View' && (
-
           <>
-
             <section className="stats-grid">
 
               <div className="stat-card">
@@ -759,7 +953,7 @@ function App() {
                 </div>
 
                 <h2>{cleanedData.length}</h2>
-                <p>Total GPS records</p>
+                <p>Filtered GPS records</p>
               </div>
 
               <div className="stat-card">
@@ -791,7 +985,6 @@ function App() {
                 <h2>{storeAnalytics.length}</h2>
                 <p>Unique stores tracked</p>
               </div>
-
             </section>
 
             <section className="panel">
@@ -824,9 +1017,7 @@ function App() {
                 stores={storeLocations}
                 large={true}
               />
-
             </section>
-
           </>
         )}
 
