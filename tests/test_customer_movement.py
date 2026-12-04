@@ -94,6 +94,29 @@ class TestCustomerMovement(unittest.TestCase):
         result = validate_gps_data(df)
         self.assertEqual(result["invalid_location_types"], 1)
 
+    def test_duplicate_gps_records_are_detected(self):
+        df = pd.concat([self.df, self.df.iloc[[0]]], ignore_index=True)
+        result = validate_gps_data(df)
+        self.assertEqual(result["duplicate_records"], 1)
+
+    def test_store_records_without_id_are_detected(self):
+        df = self.df.copy()
+        df.loc[0, "store_id"] = None
+        result = validate_gps_data(df)
+        self.assertEqual(result["store_records_without_id"], 1)
+
+    def test_movement_records_with_store_id_are_detected(self):
+        df = self.df.copy()
+        df.loc[1, "store_id"] = "STORE_03"
+        result = validate_gps_data(df)
+        self.assertEqual(result["movement_records_with_store_id"], 1)
+
+    def test_empty_customer_ids_are_detected(self):
+        df = self.df.copy()
+        df.loc[0, "customer_id"] = " "
+        result = validate_gps_data(df)
+        self.assertEqual(result["empty_customer_ids"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
