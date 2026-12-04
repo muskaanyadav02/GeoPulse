@@ -28,7 +28,9 @@ import {
   Tooltip,
   PieChart,
   Pie,
-  Cell
+  Cell,
+  LineChart,
+  Line
 } from 'recharts'
 
 import {
@@ -251,6 +253,21 @@ function App() {
     { name: 'Store Visits', value: storeVisits.length },
     { name: 'Movement Points', value: movementPoints.length }
   ]
+
+  // Daily customer visit trends
+  const dailyVisitTrends = Object.values(
+    storeVisits.reduce((result, item) => {
+      const date = item.timestamp.slice(0, 10)
+
+      result[date] = result[date] || {
+        date,
+        visits: 0
+      }
+
+      result[date].visits += 1
+      return result
+    }, {})
+  ).sort((a, b) => a.date.localeCompare(b.date))
 
   const mapPoints = movementPoints.filter(
     (item, index) => index % 5 === 0
@@ -646,6 +663,47 @@ function App() {
                   ))}
                 </div>
               </div>
+            </section>
+
+            <section className="panel">
+              <div className="panel-heading">
+                <div>
+                  <h3>Daily Customer Visit Trends</h3>
+                  <p>Recorded store visits by day</p>
+                </div>
+
+                <Activity size={20} />
+              </div>
+
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={dailyVisitTrends}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="#273449"
+                  />
+                  <XAxis
+                    dataKey="date"
+                    stroke="#94a3b8"
+                    tickFormatter={(value) => value.slice(5)}
+                  />
+                  <YAxis stroke="#94a3b8" allowDecimals={false} />
+                  <Tooltip
+                    contentStyle={{
+                      background: '#111c2e',
+                      border: '1px solid #334155'
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="visits"
+                    name="Store Visits"
+                    stroke="#22d3ee"
+                    strokeWidth={3}
+                    dot={{ r: 3 }}
+                    activeDot={{ r: 6 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
             </section>
 
             <section className="panel">
