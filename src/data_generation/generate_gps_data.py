@@ -34,7 +34,10 @@ for customer_num in range(1, NUM_CUSTOMERS + 1):
         replace=False
     )
 
-    timestamp = datetime(2026, 11, 1, 9, 0, 0)
+    # Distribute customer journeys across November
+    visit_day = np.random.randint(1, 31)
+
+    timestamp = datetime(2026, 11, visit_day, 9, 0, 0)
 
     # Visit each selected store
     for i, store_id in enumerate(selected_stores):
@@ -101,4 +104,8 @@ print("Total records:", len(df))
 print("Unique customers:", df["customer_id"].nunique())
 print("Store visits:", (df["location_type"] == "Store").sum())
 print("Movement points:", (df["location_type"] == "Movement").sum())
+print("Unique visit dates:", df.loc[
+    df["location_type"] == "Store", "timestamp"
+].dt.date.nunique())
+
 print(df.head(10))
