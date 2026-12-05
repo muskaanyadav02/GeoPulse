@@ -15,7 +15,8 @@ import {
   Gauge,
   Footprints,
   SlidersHorizontal,
-  RotateCcw
+  RotateCcw,
+  Download
 } from 'lucide-react'
 
 import {
@@ -317,6 +318,39 @@ function App() {
     setEndDate('')
   }
 
+  // Export the currently filtered GPS records as a CSV file.
+  const exportFilteredCSV = () => {
+    if (cleanedData.length === 0) return
+
+    const headers = [...new Set(
+      cleanedData.flatMap((record) => Object.keys(record))
+    )]
+
+    const csvRows = [
+      headers.join(','),
+      ...cleanedData.map((record) =>
+        headers.map((header) => {
+          const value = record[header] ?? ''
+          return `"${String(value).replace(/"/g, '""')}"`
+        }).join(',')
+      )
+    ]
+
+    const csvContent = csvRows.join('\\n')
+    const blob = new Blob([csvContent], {
+      type: 'text/csv;charset=utf-8;'
+    })
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = 'geopulse_filtered_gps_data.csv'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(url)
+  }
+
   const hasActiveFilters =
     selectedStore !== 'All' ||
     selectedCustomer !== 'All' ||
@@ -430,14 +464,25 @@ function App() {
               <span>Dashboard Filters</span>
             </div>
 
-            <button
-              className="reset-filters"
-              onClick={resetFilters}
-              disabled={!hasActiveFilters}
-            >
-              <RotateCcw size={13} />
-              Reset Filters
-            </button>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                className="reset-filters"
+                onClick={exportFilteredCSV}
+                disabled={cleanedData.length === 0}
+              >
+                <Download size={13} />
+                Export CSV
+              </button>
+
+              <button
+                className="reset-filters"
+                onClick={resetFilters}
+                disabled={!hasActiveFilters}
+              >
+                <RotateCcw size={13} />
+                Reset Filters
+              </button>
+            </div>
           </div>
 
           <div className="filter-grid">
