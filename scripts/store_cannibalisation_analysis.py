@@ -12,6 +12,8 @@ OUTPUT_FILE = BASE_DIR / "data" / "processed" / "store_cannibalisation_risk.csv"
 OUTPUT_COLUMNS = [
     "store_a",
     "store_b",
+    "store_a_customers",
+    "store_b_customers",
     "shared_customers",
     "smaller_store_customers",
     "overlap_percentage",
@@ -110,6 +112,8 @@ def analyze_cannibalisation(df):
         results.append({
             "store_a": store_a,
             "store_b": store_b,
+            "store_a_customers": len(customers_a),
+            "store_b_customers": len(customers_b),
             "shared_customers": len(shared),
             "smaller_store_customers": smaller_store_customers,
             "overlap_percentage": round(overlap_percentage, 2),

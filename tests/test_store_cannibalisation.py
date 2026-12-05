@@ -1,4 +1,4 @@
-import pandas as pd
+﻿import pandas as pd
 import pytest
 
 from scripts.store_cannibalisation_analysis import analyze_cannibalisation
@@ -7,20 +7,20 @@ from scripts.store_cannibalisation_analysis import analyze_cannibalisation
 def sample_data():
     return pd.DataFrame({
         "customer_id": [
-    "C1", "C2", "C3", "C4",
-    "C1", "C2", "C5", "C6",
-    None, None, None, None
-],
-"store_id": [
-    "A", "A", "A", "A",
-    "B", "B", "B", "B",
-    None, None, None, None
-],
-"location_type": [
-    "Store", "Store", "Store", "Store",
-    "Store", "Store", "Store", "Store",
-    "Movement", "Movement", "Movement", "Movement"
-]
+            "C1", "C2", "C3", "C4",
+            "C1", "C2", "C5", "C6",
+            None, None, None, None
+        ],
+        "store_id": [
+            "A", "A", "A", "A",
+            "B", "B", "B", "B",
+            None, None, None, None
+        ],
+        "location_type": [
+            "Store", "Store", "Store", "Store",
+            "Store", "Store", "Store", "Store",
+            "Movement", "Movement", "Movement", "Movement"
+        ]
     })
 
 
@@ -66,3 +66,15 @@ def test_no_valid_store_records():
 
     with pytest.raises(ValueError, match="No valid store visit records"):
         analyze_cannibalisation(df)
+
+
+def test_store_a_customer_count():
+    result = analyze_cannibalisation(sample_data())
+
+    assert result.iloc[0]["store_a_customers"] == 4
+
+
+def test_store_b_customer_count():
+    result = analyze_cannibalisation(sample_data())
+
+    assert result.iloc[0]["store_b_customers"] == 4
