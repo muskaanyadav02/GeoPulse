@@ -602,6 +602,16 @@ function App() {
 
               <div className="stat-card">
                 <div className="stat-top">
+                  <span>Avg. Visits / Customer</span>
+                  <Users />
+                </div>
+
+                <h2>{(storeVisits.length / Math.max(customers, 1)).toFixed(1)}</h2>
+                <p>Average recorded visits per customer</p>
+              </div>
+
+              <div className="stat-card">
+                <div className="stat-top">
                   <span>Movement Points</span>
                   <Activity />
                 </div>
