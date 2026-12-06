@@ -78,3 +78,13 @@ def test_store_b_customer_count():
     result = analyze_cannibalisation(sample_data())
 
     assert result.iloc[0]["store_b_customers"] == 4
+
+
+def test_store_a_exclusive_customer_count():
+    result = analyze_cannibalisation(sample_data())
+    assert result.iloc[0]["store_a_exclusive_customers"] == 2
+
+
+def test_store_b_exclusive_customer_count():
+    result = analyze_cannibalisation(sample_data())
+    assert result.iloc[0]["store_b_exclusive_customers"] == 2

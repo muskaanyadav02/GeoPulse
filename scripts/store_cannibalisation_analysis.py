@@ -15,6 +15,8 @@ OUTPUT_COLUMNS = [
     "store_a_customers",
     "store_b_customers",
     "shared_customers",
+    "store_a_exclusive_customers",
+    "store_b_exclusive_customers",
     "smaller_store_customers",
     "overlap_percentage",
     "jaccard_similarity",
@@ -87,6 +89,9 @@ def analyze_cannibalisation(df):
         shared = customers_a & customers_b
         union = customers_a | customers_b
 
+        store_a_exclusive = customers_a - customers_b
+        store_b_exclusive = customers_b - customers_a
+
         smaller_store_customers = min(
             len(customers_a),
             len(customers_b)
@@ -115,6 +120,8 @@ def analyze_cannibalisation(df):
             "store_a_customers": len(customers_a),
             "store_b_customers": len(customers_b),
             "shared_customers": len(shared),
+            "store_a_exclusive_customers": len(store_a_exclusive),
+            "store_b_exclusive_customers": len(store_b_exclusive),
             "smaller_store_customers": smaller_store_customers,
             "overlap_percentage": round(overlap_percentage, 2),
             "jaccard_similarity": round(jaccard_similarity, 4),
