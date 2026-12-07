@@ -88,3 +88,12 @@ def test_store_a_exclusive_customer_count():
 def test_store_b_exclusive_customer_count():
     result = analyze_cannibalisation(sample_data())
     assert result.iloc[0]["store_b_exclusive_customers"] == 2
+
+def test_store_a_overlap_percentage():
+    result = analyze_cannibalisation(sample_data())
+    assert result.iloc[0]["store_a_overlap_percentage"] == 50.0
+
+
+def test_store_b_overlap_percentage():
+    result = analyze_cannibalisation(sample_data())
+    assert result.iloc[0]["store_b_overlap_percentage"] == 50.0

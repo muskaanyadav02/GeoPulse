@@ -17,6 +17,8 @@ OUTPUT_COLUMNS = [
     "shared_customers",
     "store_a_exclusive_customers",
     "store_b_exclusive_customers",
+    "store_a_overlap_percentage",
+    "store_b_overlap_percentage",
     "smaller_store_customers",
     "overlap_percentage",
     "jaccard_similarity",
@@ -92,6 +94,16 @@ def analyze_cannibalisation(df):
         store_a_exclusive = customers_a - customers_b
         store_b_exclusive = customers_b - customers_a
 
+        store_a_overlap_percentage = (
+            len(shared) / len(customers_a) * 100
+            if customers_a else 0
+        )
+
+        store_b_overlap_percentage = (
+            len(shared) / len(customers_b) * 100
+            if customers_b else 0
+        )
+
         smaller_store_customers = min(
             len(customers_a),
             len(customers_b)
@@ -122,36 +134,15 @@ def analyze_cannibalisation(df):
             "shared_customers": len(shared),
             "store_a_exclusive_customers": len(store_a_exclusive),
             "store_b_exclusive_customers": len(store_b_exclusive),
+            "store_a_overlap_percentage": round(
+                store_a_overlap_percentage, 2
+            ),
+            "store_b_overlap_percentage": round(
+                store_b_overlap_percentage, 2
+            ),
             "smaller_store_customers": smaller_store_customers,
             "overlap_percentage": round(overlap_percentage, 2),
             "jaccard_similarity": round(jaccard_similarity, 4),
             "overlap_level": overlap_level
         })
-
-    return pd.DataFrame(results, columns=OUTPUT_COLUMNS)
-
-
-def main():
-    df = pd.read_csv(INPUT_FILE)
-
-    result = analyze_cannibalisation(df)
-
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    result.to_csv(OUTPUT_FILE, index=False)
-
-    print("\n===== GEOPULSE STORE CANNIBALISATION ANALYSIS =====")
-
-    print("\nStore pairs analysed:", len(result))
-
-    if not result.empty:
-        print("\nOverlap analysis:")
-        print(result.to_string(index=False))
-
-        print("\nOverlap level summary:")
-        print(result["overlap_level"].value_counts().to_string())
-
-    print("\nReport saved to:", OUTPUT_FILE)
-
-
-if __name__ == "__main__":
-    main()
+        return pd.DataFrame(results, columns=OUTPUT_COLUMNS)
