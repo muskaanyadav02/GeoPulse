@@ -43,3 +43,20 @@ def init_sedona():
 
 if __name__ == "__main__":
   init_sedona()
+
+
+
+def verify_sedona_environment():
+    """
+    Quick diagnostic check to verify PySpark and Sedona package versions.
+    """
+    try:
+        import pyspark
+        import sedona
+        print(f"PySpark Version: {pyspark.__version__}")
+        print("Apache Sedona package is properly installed.")
+        return True
+    except ImportError as err:
+        print(f"Environment setup warning: {err}")
+        return False
+
