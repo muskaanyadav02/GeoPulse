@@ -97,6 +97,35 @@ class TestStoreAffinity(unittest.TestCase):
         self.assertEqual(matrix.shape, (1, 1))
         self.assertEqual(matrix.iloc[0, 0], 1.0)
 
+    def test_blank_and_missing_ids_are_excluded(self):
+        df = pd.DataFrame({
+            "customer_id": ["C1", "", None, "C2"],
+            "store_id": ["STORE_01", "STORE_01", "STORE_01", ""],
+            "location_type": ["Store"] * 4
+        })
+
+        store_counts, overlap, matrix = calculate_store_affinity(df)
+
+        self.assertEqual(store_counts.iloc[0]["unique_customers"], 1)
+        self.assertTrue(overlap.empty)
+        self.assertEqual(matrix.shape, (1, 1))
+
+    def test_stores_with_no_shared_customers(self):
+        df = pd.DataFrame({
+            "customer_id": ["C1", "C2", "C3", "C4"],
+            "store_id": [
+                "STORE_01", "STORE_01",
+                "STORE_02", "STORE_02"
+            ],
+            "location_type": ["Store"] * 4
+        })
+
+        _, overlap, matrix = calculate_store_affinity(df)
+
+        self.assertEqual(overlap.iloc[0]["shared_customers"], 0)
+        self.assertEqual(overlap.iloc[0]["jaccard_similarity"], 0.0)
+        self.assertEqual(matrix.loc["STORE_01", "STORE_02"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
