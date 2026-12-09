@@ -36,3 +36,9 @@ This module processes raw and cleaned GPS movement datasets using **PySpark** an
 - **Spatial Join Logic:** `ST_Contains` matches customer GPS points with store catchment polygons to calculate footfall (`matched_store_footfall.parquet`).
 - **Movement Patterns:** Hourly aggregation of unique visitors and ping counts (`hourly_movement_patterns.parquet`).
 - **How to Verify Locally:** Run `python tests/test_geospatial.py` to validate coordinate checks, distance formulas, and store configuration.
+
+
+## Final Review Checklist & Status
+- **Branch Status:** All geospatial scripts, configs, and unit tests are pushed to `geospatial-data-engineer-pankaj`.
+- **Integration Status:** Merge conflict resolved on raw GPS dataset and Pull Request submitted to `integration` branch.
+- **Outputs Verified:** `matched_store_footfall.parquet` and `hourly_movement_patterns.parquet` ready for downstream analytics.
