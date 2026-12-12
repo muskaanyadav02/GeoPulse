@@ -1,6 +1,8 @@
 {
   "project_name": "GeoPulse",
   "module": "Geospatial Data Engineering",
+  "module_owner": "Pankaj (Member 2 - Geospatial Data Engineer)",
+  "pipeline_status": "Verified and Ready for Final Review",
   "city": "Lucknow",
   "catchment_radius_meters": 500,
   "buffer_degrees_approx": 0.0045,
