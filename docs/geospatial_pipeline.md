@@ -42,3 +42,8 @@ This module processes raw and cleaned GPS movement datasets using **PySpark** an
 - **Branch Status:** All geospatial scripts, configs, and unit tests are pushed to `geospatial-data-engineer-pankaj`.
 - **Integration Status:** Merge conflict resolved on raw GPS dataset and Pull Request submitted to `integration` branch.
 - **Outputs Verified:** `matched_store_footfall.parquet` and `hourly_movement_patterns.parquet` ready for downstream analytics.
+
+
+### Module Metadata & Sign-Off
+- **Author:** Pankaj (Member 2 - Geospatial Data Engineer)
+- **Pipeline Version:** 1.0.0 (All unit tests, configs, and spatial joins verified for Final Review)
