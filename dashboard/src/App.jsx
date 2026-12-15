@@ -270,6 +270,27 @@ function App() {
     }, {})
   ).sort((a, b) => a.date.localeCompare(b.date))
 
+  // Smart Insights calculations (based on the currently filtered data).
+  const topStore = storeAnalytics.reduce(
+    (best, current) =>
+      !best || current.visits > best.visits ? current : best,
+    null
+  )
+
+  const busiestDay = dailyVisitTrends.reduce(
+    (best, current) =>
+      !best || current.visits > best.visits ? current : best,
+    null
+  )
+
+  const averageVisitsPerCustomer = customers
+    ? (storeVisits.length / customers).toFixed(1)
+    : '0.0'
+
+  const topStoreShare = topStore && storeVisits.length
+    ? ((topStore.visits / storeVisits.length) * 100).toFixed(1)
+    : '0.0'
+
   const mapPoints = movementPoints.filter(
     (item, index) => index % 5 === 0
   )
@@ -336,7 +357,7 @@ function App() {
       )
     ]
 
-    const csvContent = csvRows.join('\\n')
+    const csvContent = csvRows.join('\n')
     const blob = new Blob([csvContent], {
       type: 'text/csv;charset=utf-8;'
     })
@@ -759,6 +780,47 @@ function App() {
                   />
                 </LineChart>
               </ResponsiveContainer>
+            </section>
+
+            {/* SMART INSIGHTS */}
+            <section className="smart-insights-section">
+              <div className="panel-heading">
+                <div>
+                  <h3>Smart Insights</h3>
+                  <p>Automatically generated insights from the filtered data</p>
+                </div>
+                <Activity size={20} />
+              </div>
+
+              <div className="smart-insights-grid">
+                <div className="smart-insight-card">
+                  <div className="smart-insight-icon"><Store size={20} /></div>
+                  <span>Top Performing Store</span>
+                  <h2>{topStore?.store || 'No data'}</h2>
+                  <p>{topStore ? `${topStore.visits} recorded visits` : 'No store visits available'}</p>
+                </div>
+
+                <div className="smart-insight-card">
+                  <div className="smart-insight-icon"><Activity size={20} /></div>
+                  <span>Busiest Day</span>
+                  <h2>{busiestDay?.date || 'No data'}</h2>
+                  <p>{busiestDay ? `${busiestDay.visits} recorded visits` : 'No visit activity available'}</p>
+                </div>
+
+                <div className="smart-insight-card">
+                  <div className="smart-insight-icon"><Users size={20} /></div>
+                  <span>Customer Engagement</span>
+                  <h2>{averageVisitsPerCustomer}</h2>
+                  <p>Average visits per customer</p>
+                </div>
+
+                <div className="smart-insight-card">
+                  <div className="smart-insight-icon"><Gauge size={20} /></div>
+                  <span>Leading Store Share</span>
+                  <h2>{topStore ? `${topStoreShare}%` : '0.0%'}</h2>
+                  <p>Share of total recorded visits</p>
+                </div>
+              </div>
             </section>
 
             <section className="panel">
